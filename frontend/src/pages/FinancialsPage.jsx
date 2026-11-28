@@ -131,8 +131,8 @@ export default function FinancialsPage() {
                 <YAxis />
                 <Tooltip />
                 <Legend />
-                <Bar dataKey="income" fill="#16a34a" name="Income" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="expenses" fill="#dc2626" name="Expenses" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="income" fill="#5f8f76" name="Income" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="expenses" fill="#b8562b" name="Expenses" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -149,7 +149,7 @@ export default function FinancialsPage() {
                   <XAxis type="number" />
                   <YAxis dataKey="category" type="category" width={100} tick={{ fontSize: 12 }} />
                   <Tooltip />
-                  <Bar dataKey="total" fill="#4f46e5" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="total" fill="#234b3c" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

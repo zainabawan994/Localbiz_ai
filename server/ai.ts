@@ -88,10 +88,9 @@ async function callGeminiWithRetry<T>(fn: (ai: GoogleGenAI) => Promise<T>): Prom
       }
     }
   }
-  throw new GeminiApiError(
-    lastError instanceof Error ? lastError.message : 'Gemini AI request failed',
-    502,
-  );
+  // Log the upstream error on the server only; the client gets a generic message.
+  console.error('Gemini request failed:', lastError instanceof Error ? lastError.message : lastError);
+  throw new GeminiApiError('The AI service is temporarily unavailable. Please try again later.', 502);
 }
 
 function parseJsonResponse<T>(rawText: string | undefined, fallbackMsg: string): T {

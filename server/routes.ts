@@ -3,7 +3,7 @@ import multer from 'multer';
 import QRCode from 'qrcode';
 import { db, uuid, Business, CategoryBudgetLimit } from './store.js';
 import { requireAuth, AuthenticatedRequest } from './auth.js';
-import { isPostgresActive, isSupabaseConfigured } from './db.js';
+
 import {
   classifyFeedback,
   extractAppreciatedFeatures,
@@ -24,6 +24,7 @@ import {
   GooglePlacesQuotaError,
   GooglePlacesConfigError,
 } from './googlePlaces.js';
+import { isSerpApiConfigured, searchNearbyPlaces, SerpApiQuotaError } from './serpapi.js';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -125,13 +126,8 @@ function parseProductsServices(raw: unknown): string[] {
 
 // Health
 apiRouter.get('/health', (_req: Request, res: Response) => {
-  res.json({
-    status: 'ok',
-    database: isPostgresActive() ? 'supabase-postgres' : 'in-memory',
-    supabase_configured: isSupabaseConfigured(),
-    gemini_configured: isGeminiConfigured(),
-    gemini_model: GEMINI_MODEL,
-  });
+  // Public endpoint: report liveness only, not which services or models are configured.
+  res.json({ status: 'ok' });
 });
 
 // Dashboard Overview
@@ -403,7 +399,8 @@ apiRouter.get('/businesses/me/google-search', requireAuth, async (req: Authentic
       res.status(503).json({ detail: err.message });
       return;
     }
-    res.status(502).json({ detail: err instanceof Error ? err.message : 'Google Places search failed' });
+    console.error('Google Places search failed:', err instanceof Error ? err.message : err);
+    res.status(502).json({ detail: 'Google Places search failed. Please try again later.' });
   }
 });
 
@@ -617,7 +614,8 @@ apiRouter.post('/businesses/me/google-sync', requireAuth, async (req: Authentica
       res.status(503).json({ detail: err.message });
       return;
     }
-    res.status(502).json({ detail: err instanceof Error ? err.message : 'Google Reviews sync failed' });
+    console.error('Google Reviews sync failed:', err instanceof Error ? err.message : err);
+    res.status(502).json({ detail: 'Google Reviews sync failed. Please try again later.' });
   }
 });
 
@@ -692,6 +690,52 @@ apiRouter.get('/public/discover', (req: Request, res: Response) => {
   }
 
   res.json(items);
+});
+
+// Real nearby businesses from Google Maps (via SerpAPI). Cached results do not
+// count against the limit; each visitor gets 15 fresh searches per hour.
+const nearbyRateMap = new Map<string, number[]>();
+apiRouter.get('/public/nearby', async (req: Request, res: Response) => {
+  if (!isSerpApiConfigured()) {
+    res.json({ configured: false, results: [] });
+    return;
+  }
+
+  const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
+  const lat = req.query.lat !== undefined ? Number(req.query.lat) : NaN;
+  const lng = req.query.lng !== undefined ? Number(req.query.lng) : NaN;
+  const hasCoords = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+
+  if (!q && !hasCoords) {
+    res.status(400).json({ detail: 'Enter a search term or share your location.' });
+    return;
+  }
+
+  const ip = req.ip || 'unknown';
+  const now = Date.now();
+  const recent = (nearbyRateMap.get(ip) ?? []).filter((t) => now - t < 60 * 60_000);
+  if (recent.length >= 15) {
+    res.status(429).json({ detail: 'Too many nearby searches. Please wait a while and try again.' });
+    return;
+  }
+  recent.push(now);
+  nearbyRateMap.set(ip, recent);
+
+  try {
+    const results = await searchNearbyPlaces({
+      query: q || 'shops',
+      lat: hasCoords ? lat : null,
+      lng: hasCoords ? lng : null,
+    });
+    res.json({ configured: true, results });
+  } catch (err) {
+    if (err instanceof SerpApiQuotaError) {
+      res.status(429).json({ detail: err.message });
+      return;
+    }
+    console.error('Nearby search failed:', err instanceof Error ? err.message : err);
+    res.status(502).json({ detail: 'Nearby search is unavailable right now. Please try again later.' });
+  }
 });
 
 apiRouter.get('/public/business/:business_id', (req: Request, res: Response) => {

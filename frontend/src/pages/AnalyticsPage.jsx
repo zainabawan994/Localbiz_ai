@@ -72,7 +72,7 @@ export default function AnalyticsPage() {
                 <XAxis dataKey="rating" tick={{ fontSize: 12 }} />
                 <YAxis allowDecimals={false} />
                 <Tooltip />
-                <Bar dataKey="count" fill="#4f46e5" name="Reviews" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="count" fill="#234b3c" name="Reviews" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -86,7 +86,7 @@ export default function AnalyticsPage() {
                 <XAxis dataKey="status" tick={{ fontSize: 11 }} />
                 <YAxis allowDecimals={false} />
                 <Tooltip />
-                <Bar dataKey="count" fill="#ea580c" name="Complaints" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="count" fill="#b8562b" name="Complaints" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -106,9 +106,9 @@ export default function AnalyticsPage() {
                   <YAxis />
                   <Tooltip />
                   <Legend />
-                  <Line type="monotone" dataKey="income" stroke="#16a34a" strokeWidth={2} name="Income" />
-                  <Line type="monotone" dataKey="expenses" stroke="#dc2626" strokeWidth={2} name="Expenses" />
-                  <Line type="monotone" dataKey="profit" stroke="#4f46e5" strokeWidth={2} name="Net Profit" />
+                  <Line type="monotone" dataKey="income" stroke="#5f8f76" strokeWidth={2} name="Income" />
+                  <Line type="monotone" dataKey="expenses" stroke="#b8562b" strokeWidth={2} name="Expenses" />
+                  <Line type="monotone" dataKey="profit" stroke="#234b3c" strokeWidth={2} name="Net Profit" />
                 </LineChart>
               </ResponsiveContainer>
             </div>

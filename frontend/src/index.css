@@ -3,6 +3,147 @@
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-serif: "Newsreader", ui-serif, Georgia, serif;
+
+  /* Landing page palette: warm paper, deep green ink, clay accent */
+  --color-paper: #f6f3ec;
+  --color-ink: #1d2a24;
+  --color-forest: #234b3c;
+  --color-forest-dark: #1a3a2e;
+  --color-clay: #b8562b;
+  --color-muted: #5f6a63;
+  --color-line: #e2ddd2;
+
+  /*
+   * App-wide theme. The dashboard, auth and admin pages use Tailwind's
+   * indigo / gray / slate classes, so those scales are remapped here to the
+   * same palette as the landing page instead of editing every class.
+   */
+
+  /* Brand: deep forest green (replaces indigo) */
+  --color-indigo-50: #eef4f0;
+  --color-indigo-100: #dbe8e0;
+  --color-indigo-200: #b8d1c2;
+  --color-indigo-300: #8db39d;
+  --color-indigo-400: #5f8f76;
+  --color-indigo-500: #3d6f58;
+  --color-indigo-600: #234b3c;
+  --color-indigo-700: #1c3f32;
+  --color-indigo-800: #173429;
+  --color-indigo-900: #122a21;
+  --color-indigo-950: #0b1a14;
+
+  /* Neutrals: warm paper greys (replaces gray and slate) */
+  --color-gray-50: #f6f3ec;
+  --color-gray-100: #efebe2;
+  --color-gray-200: #e2ddd2;
+  --color-gray-300: #cfc8ba;
+  --color-gray-400: #a39c8e;
+  --color-gray-500: #77736a;
+  --color-gray-600: #5e5a51;
+  --color-gray-700: #48453e;
+  --color-gray-800: #2f2e29;
+  --color-gray-900: #1d2a24;
+  --color-gray-950: #121a16;
+
+  --color-slate-50: #f6f3ec;
+  --color-slate-100: #efebe2;
+  --color-slate-200: #e2ddd2;
+  --color-slate-300: #cfc8ba;
+  --color-slate-400: #a39c8e;
+  --color-slate-500: #77736a;
+  --color-slate-600: #5e5a51;
+  --color-slate-700: #48453e;
+  --color-slate-800: #2f2e29;
+  --color-slate-900: #1d2a24;
+  --color-slate-950: #121a16;
+
+  /* Secondary accents: clay instead of violet / blue */
+  --color-violet-50: #faf0ea;
+  --color-violet-100: #f3dccf;
+  --color-violet-500: #c96f45;
+  --color-violet-600: #b8562b;
+  --color-violet-700: #984522;
+  --color-blue-50: #faf0ea;
+  --color-blue-100: #f3dccf;
+  --color-blue-500: #c96f45;
+  --color-blue-600: #b8562b;
+  --color-blue-700: #984522;
+
+  /* Status colours, muted to sit with the palette (meaning is unchanged) */
+  /* Positive: moss green */
+  --color-green-50: #eef4ee;
+  --color-green-100: #dce8dc;
+  --color-green-200: #bcd3bd;
+  --color-green-300: #94b897;
+  --color-green-400: #6a9a6f;
+  --color-green-500: #4b7f52;
+  --color-green-600: #3b6b43;
+  --color-green-700: #2f5737;
+  --color-green-800: #26462c;
+  --color-green-900: #1d3622;
+  --color-emerald-50: #eef4ee;
+  --color-emerald-100: #dce8dc;
+  --color-emerald-200: #bcd3bd;
+  --color-emerald-500: #4b7f52;
+  --color-emerald-600: #3b6b43;
+  --color-emerald-700: #2f5737;
+  --color-emerald-800: #26462c;
+
+  /* Negative: brick red */
+  --color-red-50: #f8eeeb;
+  --color-red-100: #f0dad4;
+  --color-red-200: #e2b7ab;
+  --color-red-300: #cf8d7c;
+  --color-red-400: #b9654f;
+  --color-red-500: #a54a35;
+  --color-red-600: #923d2b;
+  --color-red-700: #7a3223;
+  --color-red-800: #62291d;
+  --color-red-900: #4c2017;
+
+  /* Warning: ochre */
+  --color-amber-50: #faf4e6;
+  --color-amber-100: #f3e6c6;
+  --color-amber-200: #e7cf95;
+  --color-amber-300: #d8b464;
+  --color-amber-400: #c79a3e;
+  --color-amber-500: #b0832a;
+  --color-amber-600: #956d21;
+  --color-amber-700: #7a581c;
+  --color-amber-800: #614618;
+  --color-amber-900: #4b3614;
+  --color-yellow-50: #faf4e6;
+  --color-yellow-100: #f3e6c6;
+  --color-yellow-200: #e7cf95;
+  --color-yellow-500: #b0832a;
+  --color-yellow-600: #956d21;
+  --color-yellow-700: #7a581c;
+  --color-yellow-800: #614618;
+
+  /* Attention: clay */
+  --color-orange-50: #faf0ea;
+  --color-orange-100: #f3dccf;
+  --color-orange-200: #e8bca4;
+  --color-orange-500: #c96f45;
+  --color-orange-600: #b8562b;
+  --color-orange-700: #984522;
+  --color-orange-800: #7a381c;
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 .tabular-nums {

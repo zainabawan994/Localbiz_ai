@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -23,6 +23,8 @@ import PublicReviewForm from './pages/PublicReviewForm';
 import AdminPage from './pages/AdminPage';
 import DashboardLayout from './layouts/DashboardLayout';
 import ProtectedRoute from './components/ProtectedRoute';
+import GuestRoute from './components/GuestRoute';
+import { AuthProvider } from './context/AuthContext';
 
 export default function App() {
   const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState(false);
@@ -35,6 +37,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <AuthProvider>
       {gmpQuotaExceeded && (
         <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
           <span>
@@ -53,8 +56,8 @@ export default function App() {
       )}
       <Routes>
         <Route path="/" element={<Landing />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
+        <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/discover" element={<DiscoveryPage />} />
         <Route path="/biz/:id" element={<PublicBusiness />} />
@@ -82,8 +85,13 @@ export default function App() {
           <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="settings" element={<SettingsPage />} />
+          {/* Unknown /dashboard/* URLs stay inside the protected area */}
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Route>
+        {/* Any other unknown URL goes back to the landing page */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

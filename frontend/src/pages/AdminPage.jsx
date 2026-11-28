@@ -31,7 +31,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import api, { clearAccessToken, setAccessToken } from '../api/client';
+import api from '../api/client';
+import { useAuth } from '../context/AuthContext';
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Overview', icon: LayoutGrid },
@@ -89,6 +90,7 @@ function statusBadgeClass(status) {
 
 export default function AdminPage() {
   const navigate = useNavigate();
+  const { status: authStatus, signIn, signOut } = useAuth();
 
   // Auth / bootstrap state
   const [bootLoading, setBootLoading] = useState(true);
@@ -236,7 +238,7 @@ export default function AdminPage() {
     setAuthSubmitting(true);
     try {
       const { data } = await api.post('/admin/claim', claimForm);
-      if (data?.access_token) setAccessToken(data.access_token);
+      signIn(data?.access_token, data?.user);
       setCurrentUser(data.user);
       setBootstrap((prev) => ({ ...prev, hasAdmin: true }));
       await loadAdminWorkspace();
@@ -257,7 +259,7 @@ export default function AdminPage() {
           ? { passcode: loginForm.passcode, email: loginForm.email || undefined }
           : { email: loginForm.email, password: loginForm.password };
       const { data } = await api.post('/admin/login', payload);
-      if (data?.access_token) setAccessToken(data.access_token);
+      signIn(data?.access_token, data?.user);
       setCurrentUser(data.user);
       await loadAdminWorkspace();
     } catch (err) {
@@ -268,15 +270,18 @@ export default function AdminPage() {
   };
 
   const handleLogout = async () => {
-    try {
-      await api.post('/auth/logout');
-    } catch {
-      // ignore
-    }
-    clearAccessToken();
+    await signOut();
     setCurrentUser(null);
     setOverview(null);
   };
+
+  // If the session expires or is revoked, hide the admin workspace immediately.
+  useEffect(() => {
+    if (authStatus === 'unauth') {
+      setCurrentUser(null);
+      setOverview(null);
+    }
+  }, [authStatus]);
 
   const handleDeleteBusiness = async (bizId) => {
     setDeletingBizId(bizId);
@@ -957,32 +962,32 @@ export default function AdminPage() {
                           data={overview.category_distribution}
                           margin={{ top: 8, right: 10, left: -20, bottom: 16 }}
                         >
-                          <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                          <CartesianGrid strokeDasharray="3 3" stroke="#e2ddd2" vertical={false} />
                           <XAxis
                             dataKey="name"
                             interval={0}
                             angle={-20}
                             textAnchor="end"
                             height={52}
-                            tick={{ fontSize: 11, fill: '#64748B' }}
-                            axisLine={{ stroke: '#E2E8F0' }}
+                            tick={{ fontSize: 11, fill: '#77736a' }}
+                            axisLine={{ stroke: '#e2ddd2' }}
                             tickLine={false}
                           />
                           <YAxis
                             allowDecimals={false}
-                            tick={{ fontSize: 11, fill: '#64748B' }}
+                            tick={{ fontSize: 11, fill: '#77736a' }}
                             axisLine={false}
                             tickLine={false}
                           />
                           <Tooltip
-                            cursor={{ fill: '#F8FAFC' }}
+                            cursor={{ fill: '#f6f3ec' }}
                             contentStyle={{
                               fontSize: '12px',
                               borderRadius: '6px',
-                              borderColor: '#E2E8F0',
+                              borderColor: '#e2ddd2',
                             }}
                           />
-                          <Bar dataKey="count" fill="#4F46E5" radius={[4, 4, 0, 0]} maxBarSize={44} />
+                          <Bar dataKey="count" fill="#234b3c" radius={[4, 4, 0, 0]} maxBarSize={44} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>

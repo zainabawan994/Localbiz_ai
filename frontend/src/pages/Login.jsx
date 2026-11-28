@@ -1,107 +1,113 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import api, { setAccessToken } from '../api/client';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import api from '../api/client';
+import { useAuth } from '../context/AuthContext';
+import AuthLayout from '../components/AuthLayout';
+import FormField, { FormAlert, SubmitButton } from '../components/FormField';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validate({ email, password }) {
+  const errors = {};
+  if (!email.trim()) errors.email = 'Enter your email address.';
+  else if (!EMAIL_RE.test(email.trim())) errors.email = 'Enter a valid email address.';
+  if (!password) errors.password = 'Enter your password.';
+  return errors;
+}
 
 export default function Login() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const location = useLocation();
+  const { signIn } = useAuth();
+  // Send the user back to the protected page they originally tried to open.
+  const redirectTo = location.state?.from?.pathname
+    ? `${location.state.from.pathname}${location.state.from.search || ''}`
+    : '/dashboard';
+
+  const [form, setForm] = useState({ email: '', password: '' });
+  const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const loginWithCredentials = async (loginEmail, loginPassword) => {
-    setError('');
+  const update = (field) => (e) => {
+    setForm((f) => ({ ...f, [field]: e.target.value }));
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
+  };
+
+  const submit = async (values) => {
+    const found = validate(values);
+    setErrors(found);
+    setServerError('');
+    if (Object.keys(found).length) return;
+
     setLoading(true);
     try {
       const { data } = await api.post('/auth/login', {
-        email: String(loginEmail).trim(),
-        password: loginPassword,
+        email: values.email.trim().toLowerCase(),
+        password: values.password,
       });
       if (!data?.access_token) {
-        setError('Login response missing session token.');
+        setServerError('Could not start your session. Please try again.');
         return;
       }
-      setAccessToken(data.access_token);
-      navigate('/dashboard');
+      signIn(data.access_token, data.user);
+      navigate(redirectTo, { replace: true });
     } catch (err) {
-      setError(err.response?.data?.detail || err.message || 'Login failed');
+      const status = err.response?.status;
+      if (status === 401) setServerError('The email or password is incorrect.');
+      else setServerError(err.response?.data?.detail || 'Could not log in. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    await loginWithCredentials(email, password);
-  };
-
-  const handleDemoLogin = async (demoEmail, demoPassword) => {
-    setEmail(demoEmail);
-    setPassword(demoPassword);
-    await loginWithCredentials(demoEmail, demoPassword);
+    submit(form);
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 w-full max-w-md">
-        <h2 className="text-2xl font-bold text-gray-800 mb-6 text-center">Login</h2>
-        {error && (
-          <div className="mb-4 p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>
-        )}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
-              placeholder="you@example.com"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
-              placeholder="••••••••"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-indigo-600 text-white rounded-lg py-2.5 font-medium hover:bg-indigo-700 transition-colors disabled:opacity-50"
-          >
-            {loading ? 'Logging in...' : 'Login'}
-          </button>
-        </form>
-
-        <div className="mt-5 pt-4 border-t border-gray-100 space-y-2">
-          <p className="text-xs text-gray-500 text-center">
-            Demo account: <span className="font-mono text-gray-700">sunrise@localbiz.demo</span> /{' '}
-            <span className="font-mono text-gray-700">demo1234</span>
-          </p>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => handleDemoLogin('sunrise@localbiz.demo', 'demo1234')}
-            className="w-full border border-indigo-200 bg-indigo-50/60 text-indigo-700 rounded-lg py-2 text-sm font-medium hover:bg-indigo-100 transition-colors disabled:opacity-50"
-          >
-            Sign in as Demo Owner (Sunrise Roasters)
-          </button>
-        </div>
-
-        <p className="mt-4 text-center text-sm text-gray-500">
-          Don't have an account? <Link to="/register" className="text-indigo-600 hover:underline">Register</Link>
+    <AuthLayout
+      title="Log in"
+      subtitle="Welcome back. Enter your details to open your dashboard."
+      footer={
+        <p>
+          New to LocalBiz?{' '}
+          <Link to="/register" className="font-medium text-forest hover:underline">
+            Create an account
+          </Link>
         </p>
-        <p className="mt-2 text-center text-xs text-gray-400">
-          Platform operator? <Link to="/admin" className="text-gray-600 hover:text-indigo-600 hover:underline">Admin Console</Link>
-        </p>
-      </div>
-    </div>
+      }
+    >
+      <FormAlert>{serverError}</FormAlert>
+      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+        <FormField
+          label="Email"
+          type="email"
+          name="email"
+          autoComplete="email"
+          inputMode="email"
+          placeholder="you@business.com"
+          value={form.email}
+          onChange={update('email')}
+          error={errors.email}
+          disabled={loading}
+          autoFocus
+        />
+        <FormField
+          label="Password"
+          type="password"
+          name="password"
+          autoComplete="current-password"
+          value={form.password}
+          onChange={update('password')}
+          error={errors.password}
+          disabled={loading}
+        />
+        <SubmitButton loading={loading} loadingText="Logging in…">
+          Log in
+        </SubmitButton>
+      </form>
+    </AuthLayout>
   );
 }

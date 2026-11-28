@@ -4,6 +4,11 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { db, uuid, User } from './store.js';
 
+if (!process.env.SECRET_KEY) {
+  console.warn(
+    'WARNING: SECRET_KEY is not set. A random key is used, so all sessions end when the server restarts. Set SECRET_KEY in .env.',
+  );
+}
 const SECRET_KEY = process.env.SECRET_KEY || crypto.randomBytes(32).toString('hex');
 const SESSION_COOKIE = 'localbiz_session';
 
@@ -127,7 +132,7 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
   }
 
   try {
-    const payload = jwt.verify(token, SECRET_KEY) as {
+    const payload = jwt.verify(token, SECRET_KEY, { algorithms: ['HS256'] }) as {
       sub: string;
       email?: string;
       full_name?: string;
@@ -170,8 +175,23 @@ authRouter.post('/register', async (req: Request, res: Response) => {
     res.status(400).json({ detail: 'Please enter a valid email address' });
     return;
   }
-  if (String(password).length < 6) {
-    res.status(400).json({ detail: 'Password must be at least 6 characters' });
+  if (normalizedEmail.length > 254) {
+    res.status(400).json({ detail: 'Email address is too long' });
+    return;
+  }
+  const trimmedName = String(full_name).trim();
+  if (trimmedName.length < 2 || trimmedName.length > 100) {
+    res.status(400).json({ detail: 'Full name must be between 2 and 100 characters' });
+    return;
+  }
+  // Same rules as the register form in frontend/src/pages/Register.jsx.
+  const rawPassword = String(password);
+  if (rawPassword.length < 8 || rawPassword.length > 128) {
+    res.status(400).json({ detail: 'Password must be between 8 and 128 characters' });
+    return;
+  }
+  if (!/[A-Za-z]/.test(rawPassword) || !/\d/.test(rawPassword)) {
+    res.status(400).json({ detail: 'Password must contain at least one letter and one number' });
     return;
   }
 
@@ -181,11 +201,11 @@ authRouter.post('/register', async (req: Request, res: Response) => {
     return;
   }
 
-  const password_hash = await bcrypt.hash(String(password), 8);
+  const password_hash = await bcrypt.hash(rawPassword, 10);
   const user: User = {
     id: uuid(),
     email: normalizedEmail,
-    full_name: String(full_name).trim(),
+    full_name: trimmedName,
     password_hash,
     role: 'owner',
     created_at: new Date().toISOString(),

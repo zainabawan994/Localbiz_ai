@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Star, Search, Handshake } from 'lucide-react';
+import { MapPin, Star, Search, Handshake, ExternalLink, Phone } from 'lucide-react';
 import api from '../api/client';
 
 export default function DiscoveryPage({ ownerMode = false }) {
@@ -14,6 +14,42 @@ export default function DiscoveryPage({ ownerMode = false }) {
   const [partnerTarget, setPartnerTarget] = useState(null);
   const [rewardTerms, setRewardTerms] = useState('');
   const [msg, setMsg] = useState('');
+  // Real businesses from Google Maps. 'idle' | 'loading' | 'done' | 'error' | 'off'
+  const [nearby, setNearby] = useState([]);
+  const [nearbyStatus, setNearbyStatus] = useState('idle');
+  const [nearbyError, setNearbyError] = useState('');
+
+  // Only called on an explicit search or location share, to save API quota.
+  const searchNearby = (loc = coords, query = q) => {
+    if (!query.trim() && !loc) return;
+    const params = {};
+    if (query.trim()) params.q = query.trim();
+    if (loc) {
+      params.lat = loc.lat;
+      params.lng = loc.lng;
+    }
+    setNearbyStatus('loading');
+    setNearbyError('');
+    api
+      .get('/public/nearby', { params })
+      .then((res) => {
+        if (!res.data.configured) {
+          setNearbyStatus('off');
+          return;
+        }
+        setNearby(res.data.results || []);
+        setNearbyStatus('done');
+      })
+      .catch((err) => {
+        setNearbyError(err.response?.data?.detail || 'Nearby search is unavailable right now.');
+        setNearbyStatus('error');
+      });
+  };
+
+  const runSearch = () => {
+    load();
+    searchNearby();
+  };
 
   const load = useCallback(
     (loc = coords) => {
@@ -45,6 +81,7 @@ export default function DiscoveryPage({ ownerMode = false }) {
       const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       setCoords(loc);
       load(loc);
+      searchNearby(loc);
     });
   };
 
@@ -124,7 +161,7 @@ export default function DiscoveryPage({ ownerMode = false }) {
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && load()}
+            onKeyDown={(e) => e.key === 'Enter' && runSearch()}
             placeholder="Search by name, service, or address..."
             className="w-full py-2 text-sm outline-none"
           />
@@ -161,13 +198,14 @@ export default function DiscoveryPage({ ownerMode = false }) {
           </select>
         )}
         <button
-          onClick={() => load()}
+          onClick={runSearch}
           className="px-5 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700"
         >
           Search
         </button>
       </div>
 
+      <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500">On LocalBiz</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {businesses.length === 0 ? (
           <p className="text-sm text-gray-400">No businesses found.</p>
@@ -214,6 +252,73 @@ export default function DiscoveryPage({ ownerMode = false }) {
           ))
         )}
       </div>
+
+      {nearbyStatus !== 'off' && (
+        <section className="space-y-4 pt-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500">Nearby on Google Maps</h3>
+            {nearbyStatus === 'done' && <p className="text-xs text-gray-400">{nearby.length} results</p>}
+          </div>
+
+          {nearbyStatus === 'idle' && (
+            <p className="text-sm text-gray-500">
+              Search for something like “pharmacy” or “bakery”, or use your location, to see real shops near you.
+            </p>
+          )}
+          {nearbyStatus === 'loading' && <p className="text-sm text-gray-500">Searching nearby businesses…</p>}
+          {nearbyStatus === 'error' && <p className="text-sm text-red-600">{nearbyError}</p>}
+          {nearbyStatus === 'done' && nearby.length === 0 && (
+            <p className="text-sm text-gray-500">No nearby businesses found for this search.</p>
+          )}
+
+          {nearbyStatus === 'done' && nearby.length > 0 && (
+            <ul className="divide-y divide-gray-200 rounded-xl border border-gray-200 bg-white">
+              {nearby.map((p) => (
+                <li key={p.place_id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-gray-800">{p.name}</p>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-gray-500">
+                      {p.category && <span>{p.category}</span>}
+                      {p.rating !== null && (
+                        <span className="flex items-center gap-1 tabular-nums">
+                          <Star size={12} className="text-yellow-500 fill-yellow-500" />
+                          {p.rating}
+                          {p.review_count !== null && ` (${p.review_count})`}
+                        </span>
+                      )}
+                      {p.distance_km !== null && <span className="tabular-nums">{p.distance_km} km</span>}
+                      {p.open_state && <span>{p.open_state}</span>}
+                    </p>
+                    {p.address && (
+                      <p className="mt-1 flex items-center gap-1 text-xs text-gray-400">
+                        <MapPin size={12} className="shrink-0" /> <span className="truncate">{p.address}</span>
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 gap-2">
+                    {p.phone && (
+                      <a
+                        href={`tel:${p.phone.replace(/[^\d+]/g, '')}`}
+                        className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                      >
+                        <Phone size={13} /> Call
+                      </a>
+                    )}
+                    <a
+                      href={p.google_maps_uri}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                    >
+                      <ExternalLink size={13} /> Open in Maps
+                    </a>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   );
 }

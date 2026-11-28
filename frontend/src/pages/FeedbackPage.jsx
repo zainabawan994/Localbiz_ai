@@ -271,7 +271,7 @@ export default function FeedbackPage() {
                     <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                     <YAxis allowDecimals={false} />
                     <Tooltip />
-                    <Bar dataKey="count" fill="#4f46e5" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="count" fill="#234b3c" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -287,7 +287,7 @@ export default function FeedbackPage() {
                     <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                     <YAxis domain={[1, 5]} />
                     <Tooltip />
-                    <Line type="monotone" dataKey="avg_rating" stroke="#4f46e5" strokeWidth={2} name="Avg Rating" />
+                    <Line type="monotone" dataKey="avg_rating" stroke="#234b3c" strokeWidth={2} name="Avg Rating" />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
