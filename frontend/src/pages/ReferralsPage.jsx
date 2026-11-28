@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import api from '../api/client';
 
 const REF_BADGE = {
-  'Pending Business Confirmation': 'bg-amber-100 text-amber-800',
-  'Customer Reported': 'bg-blue-100 text-blue-800',
-  Confirmed: 'bg-green-100 text-green-800',
-  Disputed: 'bg-red-100 text-red-800',
+  'Pending Business Confirmation': 'text-amber-700',
+  'Customer Reported': 'text-blue-700',
+  Confirmed: 'text-green-700',
+  Disputed: 'text-red-700',
 };
 
 export default function ReferralsPage() {
@@ -13,23 +13,26 @@ export default function ReferralsPage() {
   const [partnerships, setPartnerships] = useState([]);
   const [summary, setSummary] = useState(null);
   const [form, setForm] = useState({ partnership_id: '', customer_name: '', transaction_amount: '', notes: '' });
+  const [verifyDrafts, setVerifyDrafts] = useState({});
   const [error, setError] = useState('');
 
-  const load = () => {
+  const load = useCallback(() => {
     Promise.all([api.get('/referrals'), api.get('/partnerships'), api.get('/referrals/summary')])
       .then(([refRes, partRes, sumRes]) => {
         setReferrals(refRes.data);
         const active = partRes.data.filter((p) => p.status === 'Active');
         setPartnerships(active);
-        if (active.length > 0 && !form.partnership_id) {
-          setForm((f) => ({ ...f, partnership_id: active[0].id }));
+        if (active.length > 0) {
+          setForm((f) => (f.partnership_id ? f : { ...f, partnership_id: active[0].id }));
         }
         setSummary(sumRes.data);
       })
       .catch((err) => setError(err.response?.data?.detail || 'Create your business profile first.'));
-  };
+  }, []);
 
-  useEffect(load, []);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -49,7 +52,12 @@ export default function ReferralsPage() {
   };
 
   const verify = async (id, confirm) => {
-    await api.put(`/referrals/${id}/verify`, { confirm });
+    const draft = verifyDrafts[id] || {};
+    await api.put(`/referrals/${id}/verify`, {
+      confirm,
+      transaction_amount: draft.amount ? parseFloat(draft.amount) : null,
+      confirmation_notes: draft.notes || null,
+    });
     load();
   };
 
@@ -72,7 +80,7 @@ export default function ReferralsPage() {
           ].map(({ label, value }) => (
             <div key={label} className="bg-white rounded-xl border border-gray-200 p-4">
               <p className="text-xs text-gray-500">{label}</p>
-              <p className="text-xl font-bold text-gray-800 mt-1">{value}</p>
+              <p className="text-xl font-bold text-gray-800 mt-1 tabular-nums">{value}</p>
             </div>
           ))}
         </div>
@@ -137,45 +145,74 @@ export default function ReferralsPage() {
           <p className="p-6 text-sm text-gray-400">No referrals recorded yet.</p>
         ) : (
           referrals.map((r) => (
-            <div key={r.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-sm text-gray-800">
-                    {r.referring_business_name} → {r.receiving_business_name}
-                  </span>
-                  <span className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${REF_BADGE[r.status] || 'bg-gray-100'}`}>
-                    {r.status}
-                  </span>
+            <div key={r.id} className="p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2 text-sm">
+                    <span className="font-medium text-gray-800">
+                      {r.referring_business_name} → {r.receiving_business_name}
+                    </span>
+                    <span className="text-gray-300">·</span>
+                    <span className={`text-xs font-semibold ${REF_BADGE[r.status] || 'text-gray-600'}`}>
+                      {r.status}
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1 tabular-nums">
+                    Customer: {r.customer_name || 'Guest'}
+                    {r.transaction_amount ? ` · Amount: ${r.transaction_amount}` : ''}
+                    {r.notes ? ` · ${r.notes}` : ''}
+                    {r.confirmation_notes ? ` · Confirmation: ${r.confirmation_notes}` : ''}
+                  </p>
                 </div>
-                <p className="text-xs text-gray-500 mt-1">
-                  Customer: {r.customer_name || 'Guest'}
-                  {r.transaction_amount ? ` • Amount: ${r.transaction_amount}` : ''}
-                  {r.notes ? ` • ${r.notes}` : ''}
-                </p>
+                {r.is_incoming && r.status !== 'Confirmed' && r.status !== 'Disputed' && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="number"
+                      step="0.01"
+                      placeholder={r.transaction_amount ? String(r.transaction_amount) : 'Amount'}
+                      value={verifyDrafts[r.id]?.amount ?? ''}
+                      onChange={(e) =>
+                        setVerifyDrafts((prev) => ({
+                          ...prev,
+                          [r.id]: { ...prev[r.id], amount: e.target.value },
+                        }))
+                      }
+                      className="w-24 border border-gray-300 rounded-lg px-2 py-1 text-xs"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Confirmation note"
+                      value={verifyDrafts[r.id]?.notes ?? ''}
+                      onChange={(e) =>
+                        setVerifyDrafts((prev) => ({
+                          ...prev,
+                          [r.id]: { ...prev[r.id], notes: e.target.value },
+                        }))
+                      }
+                      className="w-36 border border-gray-300 rounded-lg px-2 py-1 text-xs"
+                    />
+                    <button
+                      onClick={() => verify(r.id, true)}
+                      className="px-3 py-1.5 bg-green-600 text-white rounded-lg text-xs font-medium hover:bg-green-700"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      onClick={() => verify(r.id, false)}
+                      className="px-3 py-1.5 bg-red-600 text-white rounded-lg text-xs font-medium hover:bg-red-700"
+                    >
+                      Dispute
+                    </button>
+                  </div>
+                )}
               </div>
-              {r.is_incoming && r.status !== 'Confirmed' && r.status !== 'Disputed' && (
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => verify(r.id, true)}
-                    className="px-3 py-1.5 bg-green-600 text-white rounded-lg text-xs font-medium hover:bg-green-700"
-                  >
-                    Confirm
-                  </button>
-                  <button
-                    onClick={() => verify(r.id, false)}
-                    className="px-3 py-1.5 bg-red-600 text-white rounded-lg text-xs font-medium hover:bg-red-700"
-                  >
-                    Dispute
-                  </button>
-                </div>
-              )}
             </div>
           ))
         )}
       </div>
 
       {summary?.weekly_statements?.length > 0 && (
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
           <div className="px-5 py-3 border-b bg-gray-50 font-semibold text-sm text-gray-700">
             Weekly Referral Statements
           </div>
@@ -190,7 +227,7 @@ export default function ReferralsPage() {
                 <th className="px-4 py-2 text-right">Confirmed Amount</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y tabular-nums">
               {summary.weekly_statements.map((w, idx) => (
                 <tr key={idx}>
                   <td className="px-4 py-2 text-gray-700">{w.week}</td>

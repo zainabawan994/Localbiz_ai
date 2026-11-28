@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import api from '../api/client';
+import api, { setAccessToken } from '../api/client';
 
 export default function Register() {
   const navigate = useNavigate();
@@ -23,10 +23,10 @@ export default function Register() {
         password,
       });
       if (data.access_token) {
-        localStorage.setItem('access_token', data.access_token);
+        setAccessToken(data.access_token);
         navigate('/dashboard');
       } else {
-        setInfo('Account created! Please check your email to confirm, then log in.');
+        setInfo('Account created! Please log in.');
       }
     } catch (err) {
       setError(err.response?.data?.detail || 'Registration failed');

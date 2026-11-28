@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Star, Search, Handshake } from 'lucide-react';
 import api from '../api/client';
@@ -8,19 +8,28 @@ export default function DiscoveryPage({ ownerMode = false }) {
   const [categories, setCategories] = useState([]);
   const [q, setQ] = useState('');
   const [categoryId, setCategoryId] = useState('');
+  const [maxKm, setMaxKm] = useState('');
+  const [minRating, setMinRating] = useState('');
   const [coords, setCoords] = useState(null);
+  const [partnerTarget, setPartnerTarget] = useState(null);
+  const [rewardTerms, setRewardTerms] = useState('');
   const [msg, setMsg] = useState('');
 
-  const load = (loc = coords) => {
-    const params = {};
-    if (q) params.q = q;
-    if (categoryId) params.category_id = categoryId;
-    if (loc) {
-      params.lat = loc.lat;
-      params.lng = loc.lng;
-    }
-    api.get('/public/discover', { params }).then((res) => setBusinesses(res.data));
-  };
+  const load = useCallback(
+    (loc = coords) => {
+      const params = {};
+      if (q) params.q = q;
+      if (categoryId) params.category_id = categoryId;
+      if (minRating) params.min_rating = minRating;
+      if (loc) {
+        params.lat = loc.lat;
+        params.lng = loc.lng;
+        if (maxKm) params.max_km = maxKm;
+      }
+      api.get('/public/discover', { params }).then((res) => setBusinesses(res.data));
+    },
+    [q, categoryId, maxKm, minRating, coords],
+  );
 
   useEffect(() => {
     api.get('/businesses/categories').then((res) => setCategories(res.data));
@@ -28,7 +37,7 @@ export default function DiscoveryPage({ ownerMode = false }) {
 
   useEffect(() => {
     load();
-  }, [categoryId]);
+  }, [categoryId, maxKm, minRating, load]);
 
   const useLocation = () => {
     if (!navigator.geolocation) return;
@@ -39,11 +48,18 @@ export default function DiscoveryPage({ ownerMode = false }) {
     });
   };
 
-  const requestPartnership = async (recipientId) => {
+  const sendPartnershipRequest = async (e) => {
+    e.preventDefault();
+    if (!partnerTarget) return;
     setMsg('');
     try {
-      await api.post('/partnerships/request', { recipient_id: recipientId });
-      setMsg('Partnership request sent!');
+      await api.post('/partnerships/request', {
+        recipient_id: partnerTarget.id,
+        reward_terms: rewardTerms.trim() || null,
+      });
+      setMsg(`Partnership request sent to ${partnerTarget.name}!`);
+      setPartnerTarget(null);
+      setRewardTerms('');
     } catch (err) {
       setMsg(err.response?.data?.detail || 'Could not send partnership request');
     }
@@ -52,7 +68,14 @@ export default function DiscoveryPage({ ownerMode = false }) {
   return (
     <div className={ownerMode ? 'space-y-6' : 'min-h-screen bg-gray-50 p-6 max-w-5xl mx-auto space-y-6'}>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-2xl font-bold text-gray-800">Discover Local Businesses</h2>
+        <div className="flex items-center gap-4">
+          {!ownerMode && (
+            <Link to="/" className="text-sm font-semibold text-indigo-600 hover:underline">
+              ← Home
+            </Link>
+          )}
+          <h2 className="text-2xl font-bold text-gray-800">Discover Local Businesses</h2>
+        </div>
         <button
           onClick={useLocation}
           className="flex items-center gap-2 px-4 py-2 border border-gray-300 bg-white rounded-lg text-sm text-gray-700 hover:bg-gray-50"
@@ -63,6 +86,36 @@ export default function DiscoveryPage({ ownerMode = false }) {
       </div>
 
       {msg && <div className="bg-indigo-50 text-indigo-800 p-3 rounded-lg text-sm">{msg}</div>}
+
+      {partnerTarget && (
+        <form onSubmit={sendPartnershipRequest} className="bg-white rounded-xl border border-indigo-200 p-4 space-y-3">
+          <p className="text-sm font-semibold text-gray-800">
+            Request Partnership with {partnerTarget.name}
+          </p>
+          <input
+            type="text"
+            value={rewardTerms}
+            onChange={(e) => setRewardTerms(e.target.value)}
+            placeholder="Optional reward terms (e.g. 10% cross-discount for referred customers)"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+          />
+          <div className="flex gap-2">
+            <button type="submit" className="px-4 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700">
+              Send Request
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPartnerTarget(null);
+                setRewardTerms('');
+              }}
+              className="px-4 py-1.5 border border-gray-300 text-gray-700 rounded-lg text-xs hover:bg-gray-50"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
 
       <div className="flex flex-wrap gap-3">
         <div className="flex-1 min-w-[200px] flex items-center bg-white border border-gray-300 rounded-lg px-3">
@@ -86,6 +139,27 @@ export default function DiscoveryPage({ ownerMode = false }) {
             <option key={c.id} value={c.id}>{c.name}</option>
           ))}
         </select>
+        <select
+          value={minRating}
+          onChange={(e) => setMinRating(e.target.value)}
+          className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"
+        >
+          <option value="">Any Rating</option>
+          <option value="4">4+ Stars</option>
+          <option value="3">3+ Stars</option>
+        </select>
+        {coords && (
+          <select
+            value={maxKm}
+            onChange={(e) => setMaxKm(e.target.value)}
+            className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"
+          >
+            <option value="">Any Distance</option>
+            <option value="2">Within 2 km</option>
+            <option value="5">Within 5 km</option>
+            <option value="15">Within 15 km</option>
+          </select>
+        )}
         <button
           onClick={() => load()}
           className="px-5 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700"
@@ -101,16 +175,16 @@ export default function DiscoveryPage({ ownerMode = false }) {
           businesses.map((b) => (
             <div key={b.id} className="bg-white rounded-xl border border-gray-200 p-5 flex flex-col justify-between gap-4">
               <div>
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-xs font-medium bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full">
+                <div className="flex items-start justify-between gap-2 text-xs">
+                  <span className="font-medium text-indigo-700">
                     {b.category_name || 'Business'}
                   </span>
-                  <span className="flex items-center gap-1 text-xs text-gray-600">
+                  <span className="flex items-center gap-1 text-gray-600 tabular-nums">
                     <Star size={13} className="text-yellow-500 fill-yellow-500" />
                     {b.avg_rating || 'New'} ({b.review_count})
                   </span>
                 </div>
-                <h3 className="text-lg font-bold text-gray-800 mt-2">{b.name}</h3>
+                <h3 className="text-lg font-bold text-gray-800 mt-1.5">{b.name}</h3>
                 {b.description && <p className="text-sm text-gray-600 mt-1 line-clamp-2">{b.description}</p>}
                 {b.address && (
                   <p className="text-xs text-gray-400 mt-2 flex items-center gap-1">
@@ -129,7 +203,7 @@ export default function DiscoveryPage({ ownerMode = false }) {
                 </Link>
                 {ownerMode && (
                   <button
-                    onClick={() => requestPartnership(b.id)}
+                    onClick={() => setPartnerTarget({ id: b.id, name: b.name })}
                     className="flex-1 flex items-center justify-center gap-1 py-2 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700"
                   >
                     <Handshake size={14} /> Partner

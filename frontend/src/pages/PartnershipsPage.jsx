@@ -1,26 +1,32 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
+import { Sparkles, Handshake } from 'lucide-react';
 import api from '../api/client';
 
-const STATUS_BADGE = {
-  Pending: 'bg-amber-100 text-amber-800',
-  Active: 'bg-green-100 text-green-800',
-  Rejected: 'bg-red-100 text-red-800',
-  Suspended: 'bg-gray-100 text-gray-700',
-  Terminated: 'bg-red-50 text-red-600',
+const STATUS_STYLE = {
+  Pending: 'text-amber-700',
+  Active: 'text-green-700',
+  Rejected: 'text-red-700',
+  Suspended: 'text-gray-600',
+  Terminated: 'text-red-600',
 };
 
 export default function PartnershipsPage() {
   const [items, setItems] = useState([]);
+  const [aiMatches, setAiMatches] = useState(null);
+  const [matchLoading, setMatchLoading] = useState(false);
+  const [matchNotice, setMatchNotice] = useState('');
   const [error, setError] = useState('');
 
-  const load = () => {
+  const load = useCallback(() => {
     api
       .get('/partnerships')
       .then((res) => setItems(res.data))
       .catch((err) => setError(err.response?.data?.detail || 'Create your business profile first.'));
-  };
+  }, []);
 
-  useEffect(load, []);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const respond = async (id, accept) => {
     await api.put(`/partnerships/${id}/respond`, { accept });
@@ -32,17 +38,101 @@ export default function PartnershipsPage() {
     load();
   };
 
+  const findAiMatches = async () => {
+    setMatchLoading(true);
+    setMatchNotice('');
+    try {
+      const { data } = await api.post('/partnerships/ai-matches');
+      setAiMatches(data.matches || []);
+      if (!data.matches?.length) {
+        setMatchNotice('All registered local businesses are already active or pending partners.');
+      }
+    } catch (err) {
+      setMatchNotice(err.response?.data?.detail || 'Could not load AI partnership matches.');
+    } finally {
+      setMatchLoading(false);
+    }
+  };
+
+  const sendMatchRequest = async (match) => {
+    setMatchNotice('');
+    try {
+      await api.post('/partnerships/request', {
+        recipient_id: match.business_id,
+        reward_terms: match.suggested_reward_terms,
+      });
+      setAiMatches((prev) => (prev || []).filter((m) => m.business_id !== match.business_id));
+      setMatchNotice(`Partnership request sent to ${match.business?.name || 'partner'}!`);
+      load();
+    } catch (err) {
+      setMatchNotice(err.response?.data?.detail || 'Could not send partnership request.');
+    }
+  };
+
   if (error) {
     return <div className="bg-amber-50 border border-amber-200 text-amber-800 p-4 rounded-xl max-w-md">{error}</div>;
   }
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-gray-800">My Partnerships</h2>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-2xl font-bold text-gray-800">My Partnerships</h2>
+        <button
+          type="button"
+          disabled={matchLoading}
+          onClick={findAiMatches}
+          className="inline-flex items-center gap-1.5 px-4 py-2 bg-gray-900 text-white rounded-lg text-sm font-medium hover:bg-gray-800 disabled:opacity-50"
+        >
+          <Sparkles size={14} />
+          {matchLoading ? 'Finding Matches...' : 'Find AI Partner Matches'}
+        </button>
+      </div>
+
+      {matchNotice && (
+        <div className="bg-indigo-50 border border-indigo-200 text-indigo-800 px-4 py-3 rounded-xl text-sm">
+          {matchNotice}
+        </div>
+      )}
+
+      {aiMatches && aiMatches.length > 0 && (
+        <div className="bg-white rounded-xl border border-indigo-200 p-5 space-y-4">
+          <h3 className="font-semibold text-gray-900 flex items-center gap-2 text-sm">
+            <Sparkles size={15} className="text-indigo-600" />
+            Gemini Recommended Local Partners
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {aiMatches.map((m) => (
+              <div key={m.business_id} className="p-4 bg-gray-50 rounded-lg border border-gray-200 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-semibold text-gray-900 text-sm">{m.business?.name}</p>
+                    <p className="text-xs text-indigo-600">{m.business?.category_name}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => sendMatchRequest(m)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700"
+                  >
+                    <Handshake size={13} /> Send Request
+                  </button>
+                </div>
+                <p className="text-xs text-gray-700">{m.match_reason}</p>
+                <p className="text-xs text-gray-600">
+                  <span className="font-semibold">Suggested Terms:</span> {m.suggested_reward_terms}
+                </p>
+                <p className="text-xs text-gray-500">
+                  <span className="font-semibold">Cross-Promo:</span> {m.cross_promo_idea}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="space-y-3">
         {items.length === 0 ? (
           <div className="bg-white rounded-xl border p-6 text-sm text-gray-400">
-            No partnerships yet. Visit Business Discovery to connect with nearby businesses.
+            No partnerships yet. Visit Business Discovery or use AI Partner Matches to connect with nearby businesses.
           </div>
         ) : (
           items.map((p) => {
@@ -52,12 +142,13 @@ export default function PartnershipsPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="font-semibold text-gray-800">{partnerName}</h3>
-                    <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${STATUS_BADGE[p.status] || 'bg-gray-100'}`}>
+                    <span className="text-gray-300">·</span>
+                    <span className={`text-xs font-semibold ${STATUS_STYLE[p.status] || 'text-gray-600'}`}>
                       {p.status}
                     </span>
                   </div>
-                  <p className="text-xs text-gray-400 mt-1">
-                    {p.is_incoming ? 'Incoming request' : 'Sent request'} • {new Date(p.created_at).toLocaleDateString()}
+                  <p className="text-xs text-gray-400 mt-1 tabular-nums">
+                    {p.is_incoming ? 'Incoming request' : 'Sent request'} · {new Date(p.created_at).toLocaleDateString()}
                   </p>
                   {p.reward_terms && <p className="text-xs text-gray-600 mt-1">Terms: {p.reward_terms}</p>}
                 </div>

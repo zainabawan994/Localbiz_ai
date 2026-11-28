@@ -14,9 +14,26 @@ export default function NotificationsPage() {
     setItems((prev) => prev.map((n) => (n.id === id ? data : n)));
   };
 
+  const markAllRead = async () => {
+    await api.put('/notifications/read-all');
+    setItems((prev) => prev.map((n) => ({ ...n, is_read: true })));
+  };
+
+  const hasUnread = items.some((n) => !n.is_read);
+
   return (
     <div className="max-w-2xl space-y-6">
-      <h2 className="text-2xl font-bold text-gray-800">Notifications</h2>
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold text-gray-800">Notifications</h2>
+        {hasUnread && (
+          <button
+            onClick={markAllRead}
+            className="text-xs font-medium text-indigo-600 hover:underline"
+          >
+            Mark all as read
+          </button>
+        )}
+      </div>
       <div className="bg-white rounded-xl border border-gray-200 divide-y">
         {items.length === 0 ? (
           <p className="p-6 text-sm text-gray-400">No notifications yet.</p>
@@ -28,7 +45,7 @@ export default function NotificationsPage() {
                 <div>
                   <p className="font-medium text-sm text-gray-800">{n.title}</p>
                   <p className="text-sm text-gray-600">{n.message}</p>
-                  <p className="text-xs text-gray-400 mt-1">{new Date(n.created_at).toLocaleString()}</p>
+                  <p className="text-xs text-gray-400 mt-1 tabular-nums">{new Date(n.created_at).toLocaleString()}</p>
                 </div>
               </div>
               {!n.is_read && (

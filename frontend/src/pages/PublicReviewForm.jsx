@@ -3,9 +3,12 @@ import { useParams, Link } from 'react-router-dom';
 import { Star, ArrowLeft, CheckCircle } from 'lucide-react';
 import api from '../api/client';
 
+const FOCUS_AREAS = ['Overall', 'Product', 'Service', 'Staff', 'Delivery'];
+
 export default function PublicReviewForm() {
   const { id } = useParams();
   const [rating, setRating] = useState(5);
+  const [focusArea, setFocusArea] = useState('Overall');
   const [customerName, setCustomerName] = useState('');
   const [content, setContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -19,6 +22,7 @@ export default function PublicReviewForm() {
     try {
       await api.post(`/public/business/${id}/reviews`, {
         rating,
+        focus_area: focusArea,
         content,
         customer_name: customerName || null,
       });
@@ -70,6 +74,26 @@ export default function PublicReviewForm() {
                     size={28}
                     className={n <= rating ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300'}
                   />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">What is your feedback about?</label>
+            <div className="flex flex-wrap gap-1.5">
+              {FOCUS_AREAS.map((area) => (
+                <button
+                  key={area}
+                  type="button"
+                  onClick={() => setFocusArea(area)}
+                  className={`px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                    focusArea === area
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                  }`}
+                >
+                  {area}
                 </button>
               ))}
             </div>
