@@ -303,10 +303,3 @@ Before release we ran an end-to-end test against a live server and the Supabase 
 
 All checks passed. The only exceptions were two AI requests that hit Gemini's rate limit during the fast test run; both worked when retried.
 
-## Roadmap
-
-- Let admins create business profiles for owners
-- Multi-language review form (Urdu and English)
-- WhatsApp or SMS alerts for critical complaints
-- Exports for monthly financial reports
-- Offline-safe database writes with retries
