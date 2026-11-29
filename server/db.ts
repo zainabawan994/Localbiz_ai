@@ -180,6 +180,28 @@ async function upsertRow(table: TableName, row: Record<string, unknown>): Promis
   await pool.query(sql, values);
 }
 
+/**
+ * Writes run in the background on a pool of connections. Without ordering,
+ * a create followed quickly by a delete could reach the database in reverse,
+ * bringing the deleted row back. Writes for the same row are chained so they
+ * always run in the order they were made; different rows still run in parallel.
+ */
+const pendingWrites = new Map<string, Promise<void>>();
+
+function enqueueWrite(table: TableName, key: string, run: () => Promise<void>, action: string): void {
+  const id = `${table}:${key}`;
+  const previous = pendingWrites.get(id) ?? Promise.resolve();
+  const next = previous
+    .then(run)
+    .catch((err) => {
+      console.error(`DB ${action} failed for ${table}:`, err instanceof Error ? err.message : err);
+    })
+    .finally(() => {
+      if (pendingWrites.get(id) === next) pendingWrites.delete(id);
+    });
+  pendingWrites.set(id, next);
+}
+
 async function deleteRow(table: TableName, id: string): Promise<void> {
   if (!pool || !postgresActive) return;
   await pool.query(`DELETE FROM ${table} WHERE id = $1`, [id]);
@@ -204,9 +226,8 @@ export class SyncedMap<V extends object> extends Map<string, V> {
   override set(key: string, value: V): this {
     super.set(key, value);
     if (postgresActive && pool) {
-      upsertRow(this.table, value as unknown as Record<string, unknown>).catch((err) => {
-        console.error(`DB upsert failed for ${this.table}:`, err instanceof Error ? err.message : err);
-      });
+      const row = value as unknown as Record<string, unknown>;
+      enqueueWrite(this.table, key, () => upsertRow(this.table, row), 'upsert');
     }
     return this;
   }
@@ -214,9 +235,7 @@ export class SyncedMap<V extends object> extends Map<string, V> {
   override delete(key: string): boolean {
     const existed = super.delete(key);
     if (existed && postgresActive && pool) {
-      deleteRow(this.table, key).catch((err) => {
-        console.error(`DB delete failed for ${this.table}:`, err instanceof Error ? err.message : err);
-      });
+      enqueueWrite(this.table, key, () => deleteRow(this.table, key), 'delete');
     }
     return existed;
   }
