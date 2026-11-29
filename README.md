@@ -137,7 +137,7 @@ flowchart LR
     API --> P[(Supabase PostgreSQL)]
 ```
 
-- One Node.js server serves both the React app and the `/api` routes, so there is a single process to run.
+- Locally, one Node.js server serves both the React app and the `/api` routes. On Vercel, the React app is served as static files and the API runs as a serverless function.
 - Data is kept in memory for fast reads and written to PostgreSQL in the background. Writes to the same record always reach the database in order. If no database is configured, the app runs fully in memory with seeded demo data.
 - All AI and search calls happen on the server. API keys never reach the browser.
 - If Gemini is not configured, feedback is still classified with a built-in rule-based classifier, so the app works without any keys.
@@ -211,12 +211,25 @@ npm run build
 npm start                   # Windows PowerShell: $env:NODE_ENV="production"; npx tsx server.ts
 ```
 
+### Deploy to Vercel
+
+The repo includes `vercel.json` and `scripts/build-vercel.mjs`, which build the React app as static files and the Express API as a single Vercel function using the [Build Output API](https://vercel.com/docs/build-output-api/v3).
+
+1. Import the GitHub repo in Vercel. Leave the framework, build and output settings empty; `vercel.json` sets them.
+2. In **Project Settings → Environment Variables**, add `DATABASE_URL`, `SECRET_KEY`, `ADMIN_PASSCODE`, and optionally `GEMINI_API_KEY`, `SERPAPI_KEY` and `GOOGLE_MAPS_API_KEY`.
+3. Deploy. Every push to `main` redeploys automatically.
+
+**A database is required on Vercel.** Vercel runs many short-lived copies of the API, so each request loads fresh data from PostgreSQL and saves its changes before replying. Without `DATABASE_URL`, each copy would keep its own separate data in memory.
+
+Limits on Vercel: image uploads are capped at about 4.5 MB per request, and rate limits and the nearby-search cache are kept separately in each function copy.
+
 ### Other commands
 
 | Command | What it does |
 |---|---|
 | `npm run dev` | Start the server with the Vite dev middleware on port 3000 |
 | `npm run build` | Build the frontend into `dist/` |
+| `npm run build:vercel` | Build the frontend and the API function into `.vercel/output` |
 | `npm start` | Serve the built app in production mode |
 | `npm run lint` | Lint the frontend with oxlint |
 
@@ -253,8 +266,12 @@ Admin console: open `/admin` and sign in with the `ADMIN_PASSCODE` from your `.e
 
 ```
 Localbiz_ai/
-├── server.ts                 # Entry point: Express app, security middleware, serves the frontend
+├── server.ts                 # Local entry point: API plus the frontend on one port
+├── vercel.json               # Vercel build settings
+├── scripts/build-vercel.mjs  # Builds static files and the API function for Vercel
 ├── server/
+│   ├── app.ts                # Shared Express setup: security middleware and all /api routes
+│   ├── vercel.ts             # Vercel function entry: fresh data per request, saves before replying
 │   ├── auth.ts               # Register, login, sessions, requireAuth / requireAdmin
 │   ├── routes.ts             # Owner and public API (business, feedback, finance, partnerships...)
 │   ├── adminRoutes.ts        # Admin console API

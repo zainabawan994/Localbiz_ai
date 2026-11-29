@@ -202,6 +202,13 @@ function enqueueWrite(table: TableName, key: string, run: () => Promise<void>, a
   pendingWrites.set(id, next);
 }
 
+/** Resolves once every queued database write has finished. */
+export async function flushWrites(): Promise<void> {
+  while (pendingWrites.size > 0) {
+    await Promise.all(Array.from(pendingWrites.values()));
+  }
+}
+
 async function deleteRow(table: TableName, id: string): Promise<void> {
   if (!pool || !postgresActive) return;
   await pool.query(`DELETE FROM ${table} WHERE id = $1`, [id]);
@@ -432,7 +439,25 @@ const STORE_TO_TABLE: Array<[keyof StoreDb, TableName]> = [
   ['referrals', 'referrals'],
 ];
 
-export async function initDatabase(store: StoreDb): Promise<void> {
+/**
+ * Reload every table from PostgreSQL into the in-memory store.
+ * Used on serverless hosts (Vercel), where many short-lived copies of the
+ * server run side by side: each request reads fresh data so every copy sees
+ * the same records. All tables are fetched in one round trip, then swapped in
+ * without awaiting in between, so a request never sees a half-loaded store.
+ */
+export async function refreshFromDatabase(store: StoreDb): Promise<void> {
+  if (!pool || !postgresActive) return;
+  const sql = STORE_TO_TABLE.map(([, table]) => `SELECT * FROM ${table};`).join('\n');
+  const results = (await pool.query(sql)) as unknown as { rows: Record<string, unknown>[] }[];
+  STORE_TO_TABLE.forEach(([prop], i) => {
+    const map = store[prop] as unknown as SyncedMap<object>;
+    map.hydrateClear();
+    for (const row of results[i].rows) map.hydrateSet(String(row.id), row as object);
+  });
+}
+
+export async function initDatabase(store: StoreDb, options: { poolMax?: number } = {}): Promise<void> {
   const dbUrl = resolveDatabaseUrl();
   if (!dbUrl) {
     postgresActive = false;
@@ -451,7 +476,7 @@ export async function initDatabase(store: StoreDb): Promise<void> {
     pool = new Pool({
       connectionString: dbUrl,
       ssl: useSsl ? { rejectUnauthorized: false } : undefined,
-      max: 10,
+      max: options.poolMax ?? 10,
       connectionTimeoutMillis: 8000,
     });
 

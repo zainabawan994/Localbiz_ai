@@ -19,3 +19,5 @@ dist-ssr/
 .ruff_cache/
 .coverage
 coverage/
+
+.vercel/
