@@ -2,7 +2,7 @@
 
 **Customer feedback, complaints, money and local partnerships in one dashboard for small business owners.**
 
-LocalBiz AI helps neighbourhood businesses such as cafés, bakeries, bookshops and pharmacies hear what their customers say, fix problems before they spread, keep track of their money, and grow by working with nearby businesses. Customers leave feedback by scanning a QR code, with no app or account needed. Google Gemini sorts the feedback and flags urgent complaints. The owner sees everything on one screen.
+LocalBiz AI helps neighbourhood businesses such as cafÃ©s, bakeries, bookshops and pharmacies hear what their customers say, fix problems before they spread, keep track of their money, and grow by working with nearby businesses. Customers leave feedback by scanning a QR code, with no app or account needed. Google Gemini sorts the feedback and flags urgent complaints. The owner sees everything on one screen.
 
 Built for a GDG hackathon.
 
@@ -20,17 +20,17 @@ Go to https://localbiz-ai-rho.vercel.app/login and use any of these accounts. Ea
 
 | Business | Email | Password |
 |---|---|---|
-| Sunrise Roasters (café) | `sunrise@localbiz.demo` | `demo1234` |
+| Sunrise Roasters (cafÃ©) | `sunrise@localbiz.demo` | `demo1234` |
 | Hearth & Crumb Bakery | `hearth@localbiz.demo` | `demo1234` |
 | Crescent Leaf Books | `crescent@localbiz.demo` | `demo1234` |
 
 Things to try:
 - **Overview:** this month's profit, rating, open complaints and remaining budget.
-- **Reviews → Customer Feedback:** press **Gemini Deep Analysis** for an AI summary of all reviews.
-- **Reviews → Complaints:** change a complaint's status, or press **AI Reply & Plan**.
+- **Reviews â†’ Customer Feedback:** press **Gemini Deep Analysis** for an AI summary of all reviews.
+- **Reviews â†’ Complaints:** change a complaint's status, or press **AI Reply & Plan**.
 - **Finance:** add an income or expense entry and watch the summary and charts update.
-- **Partners & Referrals → Partnerships:** Sunrise Roasters has a pending request from Crescent Leaf Books to accept or reject.
-- **Partners & Referrals → Find Businesses:** search "pharmacy" or "cafe" and press **Use My Location** to see real nearby shops from Google Maps.
+- **Partners & Referrals â†’ Partnerships:** Sunrise Roasters has a pending request from Crescent Leaf Books to accept or reject.
+- **Partners & Referrals â†’ Find Businesses:** search "pharmacy" or "cafe" and press **Use My Location** to see real nearby shops from Google Maps.
 
 ### 2. Be a customer: scan a QR code
 
@@ -49,6 +49,7 @@ You can also browse all businesses at https://localbiz-ai-rho.vercel.app/discove
 
 ## Contents
 
+- [Try it live (for judges)](#try-it-live-for-judges)
 - [The problem](#the-problem)
 - [Who it is for](#who-it-is-for)
 - [Our solution](#our-solution)
@@ -62,7 +63,6 @@ You can also browse all businesses at https://localbiz-ai-rho.vercel.app/discove
 - [Demo accounts](#demo-accounts)
 - [Project structure](#project-structure)
 - [Testing](#testing)
-- [Roadmap](#roadmap)
 
 ---
 
@@ -253,7 +253,7 @@ npm start                   # Windows PowerShell: $env:NODE_ENV="production"; np
 The repo includes `vercel.json` and `scripts/build-vercel.mjs`, which build the React app as static files and the Express API as a single Vercel function using the [Build Output API](https://vercel.com/docs/build-output-api/v3).
 
 1. Import the GitHub repo in Vercel. Leave the framework, build and output settings empty; `vercel.json` sets them.
-2. In **Project Settings → Environment Variables**, add `DATABASE_URL`, `SECRET_KEY`, `ADMIN_PASSCODE`, and optionally `GEMINI_API_KEY`, `SERPAPI_KEY` and `GOOGLE_MAPS_API_KEY`.
+2. In **Project Settings â†’ Environment Variables**, add `DATABASE_URL`, `SECRET_KEY`, `ADMIN_PASSCODE`, and optionally `GEMINI_API_KEY`, `SERPAPI_KEY` and `GOOGLE_MAPS_API_KEY`.
 3. Deploy. Every push to `main` redeploys automatically.
 
 **A database is required on Vercel.** Vercel runs many short-lived copies of the API, so each request loads fresh data from PostgreSQL and saves its changes before replying. Without `DATABASE_URL`, each copy would keep its own separate data in memory.
@@ -293,7 +293,7 @@ The seeded data includes three businesses. Log in as an owner with:
 
 | Business | Email | Password |
 |---|---|---|
-| Sunrise Roasters (café) | `sunrise@localbiz.demo` | `demo1234` |
+| Sunrise Roasters (cafÃ©) | `sunrise@localbiz.demo` | `demo1234` |
 | Hearth & Crumb Bakery | `hearth@localbiz.demo` | `demo1234` |
 | Crescent Leaf Books | `crescent@localbiz.demo` | `demo1234` |
 
@@ -303,32 +303,32 @@ Admin console: open `/admin` and sign in with the `ADMIN_PASSCODE` from your `.e
 
 ```
 Localbiz_ai/
-├── server.ts                 # Local entry point: API plus the frontend on one port
-├── vercel.json               # Vercel build settings
-├── scripts/build-vercel.mjs  # Builds static files and the API function for Vercel
-├── server/
-│   ├── app.ts                # Shared Express setup: security middleware and all /api routes
-│   ├── vercel.ts             # Vercel function entry: fresh data per request, saves before replying
-│   ├── auth.ts               # Register, login, sessions, requireAuth / requireAdmin
-│   ├── routes.ts             # Owner and public API (business, feedback, finance, partnerships...)
-│   ├── adminRoutes.ts        # Admin console API
-│   ├── ai.ts                 # Gemini prompts and the fallback classifier
-│   ├── serpapi.ts            # Nearby search via SerpAPI (cached)
-│   ├── googlePlaces.ts       # Google Places listing link and review import
-│   ├── security.ts           # Headers, CORS, rate limiting, error handler
-│   ├── db.ts                 # PostgreSQL schema, loading and background writes
-│   ├── store.ts              # Data types and seeded demo data
-│   └── env.ts                # Loads .env
-├── frontend/
-│   ├── index.html
-│   └── src/
-│       ├── App.jsx           # Routes
-│       ├── context/          # AuthContext (session state)
-│       ├── components/       # ProtectedRoute, GuestRoute, forms, layout pieces
-│       ├── layouts/          # Dashboard layout and sidebar
-│       ├── pages/            # Landing, auth, dashboard, public and admin pages
-│       └── api/client.js     # Axios client
-└── docs/screenshots/         # Images used in this README
+â”œâ”€â”€ server.ts                 # Local entry point: API plus the frontend on one port
+â”œâ”€â”€ vercel.json               # Vercel build settings
+â”œâ”€â”€ scripts/build-vercel.mjs  # Builds static files and the API function for Vercel
+â”œâ”€â”€ server/
+â”‚   â”œâ”€â”€ app.ts                # Shared Express setup: security middleware and all /api routes
+â”‚   â”œâ”€â”€ vercel.ts             # Vercel function entry: fresh data per request, saves before replying
+â”‚   â”œâ”€â”€ auth.ts               # Register, login, sessions, requireAuth / requireAdmin
+â”‚   â”œâ”€â”€ routes.ts             # Owner and public API (business, feedback, finance, partnerships...)
+â”‚   â”œâ”€â”€ adminRoutes.ts        # Admin console API
+â”‚   â”œâ”€â”€ ai.ts                 # Gemini prompts and the fallback classifier
+â”‚   â”œâ”€â”€ serpapi.ts            # Nearby search via SerpAPI (cached)
+â”‚   â”œâ”€â”€ googlePlaces.ts       # Google Places listing link and review import
+â”‚   â”œâ”€â”€ security.ts           # Headers, CORS, rate limiting, error handler
+â”‚   â”œâ”€â”€ db.ts                 # PostgreSQL schema, loading and background writes
+â”‚   â”œâ”€â”€ store.ts              # Data types and seeded demo data
+â”‚   â””â”€â”€ env.ts                # Loads .env
+â”œâ”€â”€ frontend/
+â”‚   â”œâ”€â”€ index.html
+â”‚   â””â”€â”€ src/
+â”‚       â”œâ”€â”€ App.jsx           # Routes
+â”‚       â”œâ”€â”€ context/          # AuthContext (session state)
+â”‚       â”œâ”€â”€ components/       # ProtectedRoute, GuestRoute, forms, layout pieces
+â”‚       â”œâ”€â”€ layouts/          # Dashboard layout and sidebar
+â”‚       â”œâ”€â”€ pages/            # Landing, auth, dashboard, public and admin pages
+â”‚       â””â”€â”€ api/client.js     # Axios client
+â””â”€â”€ docs/screenshots/         # Images used in this README
 ```
 
 ## Testing
