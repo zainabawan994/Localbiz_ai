@@ -10,6 +10,43 @@ Built for a GDG hackathon.
 
 ---
 
+## Try it live (for judges)
+
+**Live app:** https://localbiz-ai-rho.vercel.app
+
+### 1. Log in as a business owner
+
+Go to https://localbiz-ai-rho.vercel.app/login and use any of these accounts. Each one has three months of sales, expenses, a budget, reviews, complaints and partnerships already filled in.
+
+| Business | Email | Password |
+|---|---|---|
+| Sunrise Roasters (café) | `sunrise@localbiz.demo` | `demo1234` |
+| Hearth & Crumb Bakery | `hearth@localbiz.demo` | `demo1234` |
+| Crescent Leaf Books | `crescent@localbiz.demo` | `demo1234` |
+
+Things to try:
+- **Overview:** this month's profit, rating, open complaints and remaining budget.
+- **Reviews → Customer Feedback:** press **Gemini Deep Analysis** for an AI summary of all reviews.
+- **Reviews → Complaints:** change a complaint's status, or press **AI Reply & Plan**.
+- **Finance:** add an income or expense entry and watch the summary and charts update.
+- **Partners & Referrals → Partnerships:** Sunrise Roasters has a pending request from Crescent Leaf Books to accept or reject.
+- **Partners & Referrals → Find Businesses:** search "pharmacy" or "cafe" and press **Use My Location** to see real nearby shops from Google Maps.
+
+### 2. Be a customer: scan a QR code
+
+Scan a code with your phone camera. It opens the business page, where you can press **Leave a review** without signing up. Then log in as that business owner to see your review in **Customer Feedback**. A low rating with a complaint (for example "I was charged twice") shows up in **Complaints** with a severity.
+
+| Sunrise Roasters | Hearth & Crumb Bakery | Crescent Leaf Books |
+|:---:|:---:|:---:|
+| <img src="docs/qr/sunrise.png" alt="QR code for Sunrise Roasters" width="200" /> | <img src="docs/qr/hearth.png" alt="QR code for Hearth & Crumb Bakery" width="200" /> | <img src="docs/qr/crescent.png" alt="QR code for Crescent Leaf Books" width="200" /> |
+| [Open link](https://localbiz-ai-rho.vercel.app/biz/6af08a3f-302e-4ca5-9e1d-034a8ef9172a) | [Open link](https://localbiz-ai-rho.vercel.app/biz/f49f5e1e-ac98-4f5e-b61f-cde010d1692d) | [Open link](https://localbiz-ai-rho.vercel.app/biz/d24adfc5-7d52-4026-be23-39782260222b) |
+
+You can also browse all businesses at https://localbiz-ai-rho.vercel.app/discover.
+
+> The demo data is shared by everyone testing the app, so you may see changes made by other people.
+
+---
+
 ## Contents
 
 - [The problem](#the-problem)
